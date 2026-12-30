@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ادخاري</title>
+<meta name="claude:search" content="نظام بسيط لإدارة مالية الشركات: تسجيل المدفوعات والمكاسب، قراءة أوراق الصرفيات بالتصوير، وملخص وتقارير حسب التصنيف والشهر.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17202e;--mut:#5d697a;--line:#d3dae4;--paid:#c0262d;--gain:#147a3d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141b;--card:#19202b;--ink:#e8edf5;--mut:#9aa6b8;--line:#313b4b;--paid:#ff7b7b;--gain:#5fd38a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141b;--card:#19202b;--ink:#e8edf5;--mut:#9aa6b8;--line:#313b4b;--paid:#ff7b7b;--gain:#5fd38a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+main{max-width:44rem;margin:auto;padding:1rem}
+h1{font-size:1.5rem;margin:.3rem 0}h2{font-size:1.1rem;margin:1.5rem 0 .5rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.7rem;margin-bottom:.4rem}
+.card b{display:block;font-size:1.3rem}
+.paid{color:var(--paid)}.gain{color:var(--gain)}
+input,select,button,.btn{font:inherit;min-width:0;padding:.55rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button,.btn{cursor:pointer}
+.go{background:var(--ink);color:var(--bg);display:block;width:100%;text-align:center;margin-top:.5rem}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.tx{display:flex;gap:.5rem;align-items:center}.tx div{flex:1}
+small,#msg{color:var(--mut)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.btn:focus-within{outline:2px solid var(--gain)}
+#goal input{display:block;width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>ادخاري</h1>
+<div class="card"><b id="hello">أهلاً وسهلاً 👋</b><small>رتّب فلوسك وخطط لأهدافك.</small><br><input id="uname" placeholder="ادخل الاسم" aria-label="الاسم"></div>
+<h2>هدفي</h2>
+<div class="form">
+<input id="gname" placeholder="الهدف (مثلاً سيارة)" aria-label="الهدف">
+<input id="gprice" placeholder="سعر الهدف" inputmode="decimal" aria-label="سعر الهدف">
+<input id="gsal" placeholder="الراتب الشهري" inputmode="decimal" aria-label="الراتب">
+<input id="gexp" placeholder="الصرفيات الشهرية التقريبية" inputmode="decimal" aria-label="الصرفيات">
+<input id="ghave" placeholder="المدخر حالياً (اختياري)" inputmode="decimal" aria-label="المدخر">
+<input id="gm" placeholder="المدة بالأشهر" inputmode="numeric" aria-label="المدة بالأشهر">
+</div>
+<button class="go" id="gadd">احسب وأضف الهدف</button>
+<div id="goals" aria-live="polite"></div>
+<h2>العمليات المالية</h2>
+<label>الشهر <select id="month"></select></label>
+<div class="cards" id="sum"></div>
+<h2>عملية جديدة</h2>
+<div class="form">
+<input id="name" placeholder="البيان" aria-label="البيان">
+<input id="amount" placeholder="المبلغ (ريال)" inputmode="decimal" aria-label="المبلغ">
+<select id="type" aria-label="النوع"><option value="paid">مدفوعة</option><option value="gain">مكسب</option></select>
+<select id="cat" aria-label="التصنيف"></select>
+<input id="date" type="date" aria-label="التاريخ">
+<button id="add">حفظ العملية</button>
+</div>
+<label class="btn go" id="pick">صوّر ورقة صرفيات<input type="file" id="file" accept="image/*"></label>
+<p id="msg" aria-live="polite">البيانات تنحفظ في هذا المتصفح فقط.</p>
+<h2>هدف الادخار</h2>
+<div class="form" id="goal">
+<label>الهدف<input id="gName" placeholder="مثلاً سيارة"></label>
+<label>سعره (ريال)<input id="gPrice" inputmode="decimal"></label>
+<label>المبلغ المتوفر<input id="gHave" inputmode="decimal"></label>
+<label>الراتب الشهري<input id="gPay" inputmode="decimal"></label>
+<label>الصرفيات التقريبية بالشهر<input id="gSpend" inputmode="decimal"></label>
+<label>المدة (بالأشهر)<input id="gMonths" inputmode="numeric"></label>
+</div>
+<div class="card" id="gOut" aria-live="polite"></div>
+<h2>حاسبة ضريبة القيمة المضافة (15%)</h2>
+<input id="vat" inputmode="decimal" placeholder="المبلغ قبل الضريبة" aria-label="المبلغ قبل الضريبة">
+<div class="card" id="vOut"></div>
+<h2>حسب التصنيف</h2><div id="report"></div>
+<h2>العمليات</h2><input id="q" placeholder="ابحث" aria-label="بحث"><div id="list"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const cats=['مبيعات','رواتب','إيجار','مشتريات','فواتير','تسويق','أخرى'];
+let tx=[];try{tx=JSON.parse(localStorage.getItem('tx'))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem('tx',JSON.stringify(tx))}catch(e){$('msg').textContent='تعذر الحفظ في المتصفح.'}};
+const num=v=>Math.abs(parseFloat(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/[^\d.]/g,''))||0);
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('en');
+const el=(t,p)=>Object.assign(document.createElement(t),p);
+const now=new Date(),today=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('date').value=today;
+cats.forEach(c=>$('cat').append(el('option',{textContent:c})));
+const total=(a,t)=>a.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
+function card(label,value,cls){const c=el('div',{className:'card'});c.append(el('span',{textContent:label}),el('b',{textContent:value,className:cls}));return c}
+function render(){
+  const sel=$('month').value||today.slice(0,7);
+  const months=[...new Set([today.slice(0,7),...tx.map(x=>x.date.slice(0,7))])].sort().reverse();
+  $('month').replaceChildren(el('option',{value:'all',textContent:'الكل'}),...months.map(m=>el('option',{value:m,textContent:m})));
+  $('month').value=sel==='all'||months.includes(sel)?sel:months[0];
+  const m=$('month').value,a=tx.filter(x=>m==='all'||x.date.startsWith(m));
+  const g=total(a,'gain'),p=total(a,'paid');
+  $('sum').replaceChildren(card('المكسب',fmt(g),'gain'),card('المدفوعة',fmt(p),'paid'),card('الصافي',fmt(g-p),g<p?'paid':'gain'));
+  $('report').replaceChildren(...cats.flatMap(c=>{
+    const b=a.filter(x=>x.cat===c);if(!b.length)return [];
+    const d=el('div',{className:'card'});
+    d.append(c+' — ',el('span',{className:'gain',textContent:'+'+fmt(total(b,'gain'))+' '}),el('span',{className:'paid',textContent:'−'+fmt(total(b,'paid'))}));
+    return [d];
+  }));
+  const q=$('q').value.trim();
+  $('list').replaceChildren(...a.filter(x=>x.name.includes(q)).sort((x,y)=>y.date.localeCompare(x.date)).map(x=>{
+    const r=el('div',{className:'card tx'}),info=el('div');
+    info.append(el('div',{textContent:x.name}),el('small',{textContent:x.date+' · '+x.cat}));
+    r.append(info,el('span',{className:x.type,textContent:fmt(x.amount)}),
+      el('button',{textContent:'تعديل',onclick:()=>{for(const k of ['name','amount','type','cat','date'])$(k).value=x[k];if(editing)tx.push(editing);tx.splice(tx.indexOf(x),1);editing=x;render();$('name').focus()}}),
+      el('button',{textContent:'✕',ariaLabel:'حذف',onclick:e=>{if(e.target.textContent==='✕'){e.target.textContent='تأكيد؟';return}tx.splice(tx.indexOf(x),1);save();render()}}));
+    return r;
+  }));
+}
+let editing=null;
+$('add').onclick=()=>{
+  const name=$('name').value.trim(),amount=num($('amount').value);
+  if(!name||!amount){$('msg').textContent='اكتب البيان والمبلغ.';return}
+  tx.push({name,amount,type:$('type').value,cat:$('cat').value,date:$('date').value||today});
+  editing=null;$('name').value=$('amount').value='';$('msg').textContent='انحفظت.';save();render();
+};
+$('month').onchange=render;$('q').oninput=render;
+render();
+const ids=['gName','gPrice','gHave','gPay','gSpend','gMonths'];
+try{const g=JSON.parse(localStorage.getItem('goal'))||{};ids.forEach(k=>$(k).value=g[k]||'')}catch(e){}
+function goal(){
+  try{localStorage.setItem('goal',JSON.stringify(Object.fromEntries(ids.map(k=>[k,$(k).value]))))}catch(e){}
+  const price=num($('gPrice').value),pay=num($('gPay').value),spend=num($('gSpend').value),months=Math.floor(num($('gMonths').value));
+  const rest=Math.max(0,price-num($('gHave').value)),free=pay-spend,name=$('gName').value.trim()||'الهدف';
+  let lines=['عبّ السعر والراتب والمدة عشان يطلع لك الادخار المقترح.'];
+  if(price&&pay&&months){
+    const need=Math.ceil(rest/months);
+    lines=[`الادخار المطلوب لـ${name}: ${fmt(need)} ريال بالشهر`,`المتبقي من راتبك بعد الصرف: ${fmt(free)} ريال`];
+    if(!rest)lines=['المبلغ المتوفر يغطي الهدف.'];
+    else if(need<=free)lines.push(`الخطة ممكنة، ويبقى لك ${fmt(free-need)} ريال بالشهر.`);
+    else if(free>0)lines.push(`الخطة ما تكفي: ينقصك ${fmt(need-free)} ريال بالشهر. بادخار ${fmt(free)} تحتاج ${Math.ceil(rest/free)} شهر، أو قلل الصرفيات.`);
+    else lines.push('صرفك يساوي راتبك أو أكثر، فلازم تقلل الصرف قبل الادخار.');
+  }
+  if(spend)lines.push(`صندوق طوارئ مقترح (3 إلى 6 أشهر صرف): ${fmt(spend*3)} – ${fmt(spend*6)} ريال`);
+  $('gOut').replaceChildren(...lines.map(t=>el('div',{textContent:t})));
+}
+ids.forEach(k=>$(k).oninput=goal);goal();
+$('vat').oninput=()=>{const v=num($('vat').value);$('vOut').textContent=`الضريبة: ${fmt(v*.15)} — الإجمالي: ${fmt(v*1.15)} ريال`};
+$('vat').oninput();
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let goals=load('goals',[]);
+const hello=()=>{const n=$('uname').value.trim();$('hello').textContent=n?`أهلاً ${n} 👋`:'أهلاً وسهلاً 👋'};
+$('uname').value=load('uname','');hello();
+$('uname').oninput=()=>{put('uname',$('uname').value);hello()};
+function drawGoals(){
+  $('goals').replaceChildren(...goals.map((g,i)=>{
+    const left=Math.max(0,g.price-g.have),need=left/g.months,free=g.sal-g.exp,d=el('div',{className:'card'});
+    const line=(t,c)=>d.append(el('div',{textContent:t,className:c||''}));
+    d.append(el('b',{textContent:g.name}));
+    line(`الادخار المقترح: ${fmt(Math.ceil(need))} ريال شهرياً لمدة ${g.months} شهر`);
+    line(`المتبقي من الراتب بعد الصرفيات: ${fmt(free)} ريال`);
+    if(need<=free)line(`✅ الخطة ممكنة، ويبقى لك ${fmt(free-need)} ريال شهرياً.`,'gain');
+    else if(free>0)line(`⚠️ صعبة بهذي المدة. تحتاج ${Math.ceil(left/free)} شهر، أو تقلل صرفك ${fmt(Math.ceil(need-free))} ريال شهرياً.`,'paid');
+    else line('⚠️ ما يبقى من الراتب شي للادخار. راجع صرفياتك أول.','paid');
+    line(`صندوق طوارئ مقترح (3 إلى 6 أشهر صرف): ${fmt(g.exp*3)} – ${fmt(g.exp*6)} ريال`);
+    d.append(el('button',{textContent:'حذف الهدف',onclick:()=>{goals.splice(i,1);put('goals',goals);drawGoals()}}));
+    return d;
+  }));
+}
+$('gadd').onclick=()=>{
+  const g={name:$('gname').value.trim(),price:num($('gprice').value),sal:num($('gsal').value),exp:num($('gexp').value),have:num($('ghave').value),months:Math.round(num($('gm').value))};
+  if(!g.name||!g.price||!g.sal||!g.months){$('goals').replaceChildren(el('div',{className:'paid',textContent:'عبّ الهدف وسعره والراتب والمدة.'}));return}
+  goals.push(g);put('goals',goals);drawGoals();
+  $('gname').value=$('gprice').value=$('ghave').value=$('gm').value='';
+};
+drawGoals();
+(()=>{
+  const main=document.querySelector('main'),names=['الحاسبة','العمليات','أهدافي','الضريبة'],boxes={};
+  names.forEach(k=>boxes[k]=el('section'));
+  const nav=el('nav');nav.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;margin:.6rem 0';
+  const to={'هدف الادخار':'أهدافي','العمليات المالية':'العمليات','عملية جديدة':'العمليات','حسب التصنيف':'العمليات','العمليات':'العمليات'};
+  [...main.querySelectorAll('h2')].forEach(h=>{if(h.textContent==='هدفي')h.textContent='هدف الادخار'});
+  let cur=null;
+  for(const n of [...main.children]){
+    const k=n.tagName==='H2'&&to[n.textContent];
+    if(k){cur=boxes[k];if(n.textContent==='العمليات المالية'){n.remove();continue}}
+    if(cur)cur.append(n);
+  }
+  boxes['الحاسبة'].innerHTML='<h2>الحاسبة</h2><input id="scr" readonly dir="ltr" aria-label="النتيجة" style="width:100%;font-size:1.6rem"><div id="keys" dir="ltr" style="display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;margin-top:.4rem"></div>';
+  boxes['الضريبة'].innerHTML='<h2>ضريبة القيمة المضافة (15%)</h2><div class="form"><input id="vamt" inputmode="decimal" placeholder="المبلغ" aria-label="المبلغ"><select id="vmode" aria-label="نوع المبلغ"><option value="add">بدون ضريبة</option><option value="in">شامل الضريبة</option></select></div><div class="card" id="vout" aria-live="polite">اكتب المبلغ.</div>';
+  const show=name=>{names.forEach(k=>boxes[k].hidden=k!==name);[...nav.children].forEach(b=>b.className=b.textContent===name?'go':'')};
+  names.forEach(k=>{const b=el('button',{textContent:k,onclick:()=>show(k)});b.style.margin='0';nav.append(b)});
+  main.append(nav,...Object.values(boxes));
+  const calc=s=>{
+    const t=s.match(/\d*\.?\d+\.?|[+\-×÷]/g)||[];let sum=0,term=null,op='+',sign=1;
+    for(const x of t){
+      if('+-×÷'.includes(x)){if(x==='-'&&(op||term===null))sign=-sign;else op=x;continue}
+      const v=sign*Number(x);sign=1;
+      if(op==='×')term*=v;else if(op==='÷')term/=v;else{sum+=term||0;term=op==='-'?-v:v}
+      op='';
+    }
+    const r=sum+(term||0);return Number.isFinite(r)?String(Math.round(r*1e8)/1e8):'خطأ';
+  };
+  for(const k of ['C','⌫','÷','×','7','8','9','-','4','5','6','+','1','2','3','=','0','.'])$('keys').append(el('button',{textContent:k,onclick:()=>{
+    const s=$('scr');if(s.value==='خطأ')s.value='';
+    s.value=k==='C'?'':k==='⌫'?s.value.slice(0,-1):k==='='?calc(s.value):s.value+k;
+  }}));
+  const vat=()=>{const a=num($('vamt').value),base=$('vmode').value==='add'?a:a/1.15;
+    $('vout').textContent=a?`قبل الضريبة: ${fmt(base)} — الضريبة: ${fmt(base*.15)} — الإجمالي: ${fmt(base*1.15)} ريال`:'اكتب المبلغ.'};
+  $('vamt').oninput=$('vmode').onchange=vat;
+  show('الحاسبة');
+})();
+(()=>{
+  const sec=[...document.querySelectorAll('section')].pop(),nav=document.querySelector('main nav');
+  const box=el('section',{hidden:true});
+  box.innerHTML='<h2>أسعار السوق</h2><small>أسعار تقريبية للذهب الخام بتاريخ 26 ديسمبر 2026، بدون مصنعية وضريبة. ما تتحدث تلقائياً، عدّلها بسعر اليوم.</small><div id="prices"></div><div class="form"><input id="pn" placeholder="صنف آخر (مثلاً فضة)" aria-label="الصنف"><input id="pp" inputmode="decimal" placeholder="السعر" aria-label="السعر"></div><button class="go" id="padd">أضف صنف</button><h2>كم يسوى ذهبي؟</h2><div class="form"><select id="gk" aria-label="العيار"></select><input id="gw" inputmode="decimal" placeholder="الوزن بالجرام" aria-label="الوزن"></div><div class="card" id="gout">اكتب الوزن.</div>';
+  sec.after(box);
+  let prices=load('prices',[['ذهب عيار 24 (جرام)',438.5],['ذهب عيار 22 (جرام)',401.9],['ذهب عيار 21 (جرام)',383.7],['ذهب عيار 18 (جرام)',328.9]]);
+  const worth=()=>{const w=num($('gw').value),p=prices[$('gk').value];$('gout').textContent=w&&p?`القيمة التقريبية: ${fmt(w*p[1])} ريال`:'اكتب الوزن.'};
+  const draw=()=>{
+    $('prices').replaceChildren(...prices.map((p,i)=>{
+      const d=el('div',{className:'card tx'}),v=el('input',{value:p[1],inputMode:'decimal',ariaLabel:'سعر '+p[0]});
+      v.style.width='7rem';v.oninput=()=>{p[1]=num(v.value);put('prices',prices);worth()};
+      d.append(el('div',{textContent:p[0]}),v);
+      if(i>3)d.append(el('button',{textContent:'✕',ariaLabel:'حذف',onclick:()=>{prices.splice(i,1);put('prices',prices);draw()}}));
+      return d;
+    }));
+    $('gk').replaceChildren(...prices.slice(0,4).map((p,i)=>el('option',{value:i,textContent:p[0]})));worth();
+  };
+  $('padd').onclick=()=>{const n=$('pn').value.trim(),v=num($('pp').value);if(!n||!v)return;prices.push([n,v]);put('prices',prices);$('pn').value=$('pp').value='';draw()};
+  $('gk').onchange=$('gw').oninput=worth;draw();
+  const b=el('button',{textContent:'السوق'});b.style.margin='0';nav.append(b);nav.style.gridTemplateColumns='repeat(5,1fr)';
+  const tabs=[...nav.children],secs=[...document.querySelectorAll('main section')];
+  tabs.forEach((t,i)=>t.addEventListener('click',()=>{secs.forEach((s,j)=>s.hidden=i!==j);tabs.forEach(x=>x.className=x===t?'go':'')}));
+})();
+[['gname','الهدف','سياره'],['gprice','سعره (ريال)','165000'],['ghave','المبلغ المتوفر','20000'],['gsal','الراتب الشهري','20000'],['gexp','الصرفيات التقريبية بالشهر','6000'],['gm','المدة (بالأشهر)','20']].forEach(([id,t,v])=>{
+  const i=$(id),l=el('label',{textContent:t});i.value=v;i.style.width='100%';i.placeholder='';i.parentElement.append(l);l.append(i);
+});
+(()=>{
+  const nav=document.querySelector('main nav'),box=el('section',{hidden:true}),form=el('div',{className:'form'}),f={};
+  [['price','سعر الهدف'],['have','المبلغ المتوفر'],['sal','الراتب الشهري'],['exp','الصرفيات بالشهر'],['m','المدة (بالأشهر)']].forEach(([k,t])=>{
+    const l=el('label',{textContent:t});f[k]=el('input',{inputMode:'decimal'});f[k].style.width='100%';l.append(f[k]);form.append(l);
+  });
+  const out=el('div',{className:'card',textContent:'عبّ الخانات ويطلع لك مستوى الصعوبة.'}),bar=el('progress',{max:100,value:0,hidden:true});
+  bar.style.width='100%';
+  box.append(el('h2',{textContent:'هدف الادخار'}),form,bar,out);
+  const calc=()=>{
+    const price=num(f.price.value),sal=num(f.sal.value),m=Math.round(num(f.m.value)),free=sal-num(f.exp.value);
+    bar.hidden=true;out.className='card';
+    if(!price||!sal||!m){out.textContent='عبّ الخانات ويطلع لك مستوى الصعوبة.';return}
+    const need=Math.max(0,price-num(f.have.value))/m;
+    if(need&&free<=0){out.textContent='غير ممكنة: صرفك ياكل الراتب كله.';out.className='card paid';return}
+    const pct=need?Math.round(need/free*100):0;
+    const level=pct<=40?'سهلة':pct<=70?'متوسطة':pct<=100?'صعبة':'غير ممكنة بهذي المدة';
+    out.textContent=`${level} — تحتاج ${fmt(Math.ceil(need))} ريال بالشهر، يعني ${pct}% من المتبقي بعد الصرفيات.`;
+    out.className='card '+(pct<=70?'gain':'paid');bar.hidden=false;bar.value=Math.min(pct,100);
+  };
+  form.oninput=calc;
+  document.querySelector('main').append(box);
+  const b=el('button',{textContent:'الادخار'});b.style.margin='0';nav.insertBefore(b,nav.children[2]);
+  nav.style.gridTemplateColumns='repeat(3,1fr)';
+  [...nav.children].forEach(t=>t.addEventListener('click',()=>{
+    box.hidden=t!==b;
+    if(t===b){document.querySelectorAll('main section').forEach(s=>s.hidden=s!==box);[...nav.children].forEach(x=>x.className=x===b?'go':'')}
+  }));
+})();
+(async()=>{
+  const sample=window.claude?await window.claude.use('sample'):null;
+  const caps=sample?await sample.limits().catch(()=>null):null;
+  if(!caps||!caps.images){$('pick').hidden=true;return}
+  $('file').onchange=async()=>{
+    const f=$('file').files[0];if(!f)return;
+    $('file').disabled=true;$('msg').textContent='جاري قراءة الورقة…';
+    try{
+      const out=await sample.json(`الصورة ورقة صرفيات شركة. استخرج كل بند. type يكون "paid" للمدفوع أو "gain" للمكسب (دخل أو مبلغ مستلم)، وإذا ما اتضح اكتب "paid". cat واحد من: ${cats.join('، ')}. date بصيغة YYYY-MM-DD إذا مكتوب وإلا "". لا تضف سطور المجموع ولا تخمن أرقام. رد بـ JSON فقط: [{"name":"","amount":"","type":"paid","cat":"","date":""}]`,{images:f});
+      let n=0,skip=0;
+      for(const i of Array.isArray(out)?out:[]){
+        const amount=num(i.amount);if(!amount){skip++;continue}
+        tx.push({name:String(i.name||'بند'),amount,type:i.type==='gain'?'gain':'paid',cat:cats.includes(i.cat)?i.cat:'أخرى',date:/^\d{4}-\d\d-\d\d$/.test(i.date)?i.date:today});n++;
+      }
+      save();render();
+      $('msg').textContent=`انضافت ${n} عمليات${skip?`، وتُركت ${skip} بدون مبلغ واضح`:''}. قارنها بالورقة.`;
+    }catch(e){$('msg').textContent=e.code==='rate_limited'?'وصلت حد الاستخدام، حاول بعدين.':'ما قدرت أقرأ الصورة. جرّب مرة ثانية.'}
+    $('file').disabled=false;$('file').value='';
+  };
+})();
+</script>
+</body>
+</html>
